@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import { Cinzel, Cinzel_Decorative } from "next/font/google";
+// import "./home-globals.css";
+// import Navbar from "@/components/home-page-ui/Navbar";
+// import MagicalCursor from "@/components/home-page-ui/MagicalCursor";
+// import AnimatedStars from "@/components/home-page-ui/AnimatedStars";
+import { LoadingProvider } from "@/contexts/LoadingContext";
+
+// ... fonts ...
+
+export default function HomeLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <div className={`magical-bg antialiased min-h-screen`}>
+      <LoadingProvider>
+        {/* <AnimatedStars /> */}
+        {/* <MagicalCursor /> */}
+        {/* <Navbar /> */}
+        <main className="relative z-10">
+          {children}
+        </main>
+      </LoadingProvider>
+    </div>
+  );
+}

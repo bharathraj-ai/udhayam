@@ -1,0 +1,427 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int      @id @default(autoincrement())
+  googleId    String?  @unique @map("google_id") @db.VarChar(255)
+  email       String   @unique @db.VarChar(255)
+  password    String?  @db.VarChar(255)
+  role        UserRole @default(student_user)
+  displayName String?  @map("display_name") @db.VarChar(255)
+  photoURL    String?  @map("photo_url") @db.Text
+  isOnboarded Boolean  @default(false) @map("is_onboarded")
+  fullName    String?  @map("full_name") @db.VarChar(255)
+  collegeCode String?  @map("college_code") @db.VarChar(100)
+  collegeName String?  @map("college_name") @db.VarChar(255)
+  department  String?  @db.VarChar(100)
+  year        String?  @db.VarChar(50)
+  mobile      String?  @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  createdEvents         Event[]               @relation("EventCreator")
+  updatedEvents         Event[]               @relation("EventUpdater")
+  favorites             Favorite[]
+  registrations         Registration[]
+  attendanceRecords     Attendance[]
+  attendanceAsVolunteer Attendance[]          @relation("AttendanceVolunteer")
+  volunteerAssignments  VolunteerAssignment[] @relation("VolunteerAssignments")
+  passes                Pass[]
+  ledTeamRooms          TeamRoom[]            @relation("TeamRoomLeader")
+  teamMemberships       TeamRoomMember[]
+  joinRequests          TeamRoomJoinRequest[]
+
+  @@index([googleId])
+  @@index([email])
+  @@index([role])
+  @@index([department])
+  @@map("users")
+}
+
+model Event {
+  id                Int               @id @default(autoincrement())
+  name              String            @db.VarChar(255)
+  category          EventCategory
+  date              String            @db.VarChar(50)
+  time              String            @db.VarChar(50)
+  location          String?           @db.VarChar(255)
+  description       String            @db.Text
+  image             String            @default("https://res.cloudinary.com/dicccbpll/image/upload/v1765427923/udhayam/images/public/placeholder.svg") @db.Text
+  fee               Decimal           @default(0) @db.Decimal(10, 2)
+  capacity          Int               @default(100)
+  participants      Int               @default(0)
+  participationType ParticipationType @default(Solo) @map("participation_type")
+  minTeamMembers    Int?              @map("min_team_members")
+  maxTeamMembers    Int?              @map("max_team_members")
+  status            EventStatus       @default(Scheduled)
+  rules             Json              @default("[]")
+  schedule          Json              @default("[]")
+  heroImage         String?           @map("hero_image") @db.Text
+  pageLayout        PageLayout        @default(default) @map("page_layout")
+  primaryColor      String            @default("#2563eb") @map("primary_color") @db.VarChar(7)
+  secondaryColor    String            @default("#7c3aed") @map("secondary_color") @db.VarChar(7)
+  customSections    Json              @default("[]") @map("custom_sections")
+  showStats         Boolean           @default(true) @map("show_stats")
+  showRules         Boolean           @default(true) @map("show_rules")
+  showSchedule      Boolean           @default(true) @map("show_schedule")
+  ctaText           String            @default("Register Now") @map("cta_text") @db.VarChar(100)
+  ctaButtonColor    String            @default("#2563eb") @map("cta_button_color") @db.VarChar(7)
+  createdBy         Int?              @map("created_by")
+  updatedBy         Int?              @map("updated_by")
+  isDeleted         Boolean           @default(false) @map("is_deleted")
+  deletedAt         DateTime?         @map("deleted_at")
+  isFeatured        Boolean           @default(false) @map("is_featured")
+  coordinatorName   String?           @map("coordinator_name") @db.VarChar(255)
+  coordinatorPhone  String?           @map("coordinator_phone") @db.VarChar(20)
+  department        String?           @db.VarChar(100)
+  day               Int? // 1 for Day 1, 2 for Day 2, null for multi-day events
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
+
+  creator User? @relation("EventCreator", fields: [createdBy], references: [id])
+  updater User? @relation("EventUpdater", fields: [updatedBy], references: [id])
+
+  favorites            Favorite[]
+  registrations        Registration[]
+  attendanceRecords    Attendance[]
+  volunteerAssignments VolunteerAssignment[]
+  teamRooms            TeamRoom[]
+
+  @@index([category])
+  @@index([status])
+  @@index([createdAt(sort: Desc)])
+  @@index([isDeleted])
+  @@index([createdBy])
+  @@index([isFeatured])
+  @@index([day])
+  @@index([category, status, isDeleted])
+  @@index([isFeatured, isDeleted])
+  @@map("events")
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  eventId   Int
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+
+  @@unique([userId, eventId])
+  @@index([userId])
+  @@index([eventId])
+  @@map("favorites")
+}
+
+enum EventCategory {
+  Technical
+  Cultural
+  Sports
+  Academic
+  Workshop
+}
+
+enum ParticipationType {
+  Solo
+  Team
+}
+
+enum EventStatus {
+  Scheduled
+  Active
+  Completed
+  Cancelled
+}
+
+enum PageLayout {
+  default
+  minimal
+  detailed
+}
+
+enum UserRole {
+  superadmin
+  admin
+  department_admin
+  coordinator
+  student_user
+}
+
+model Department {
+  id               String           @id @default(uuid())
+  uniqueId         String           @unique @map("unique_id") @db.VarChar(50)
+  name             String           @db.VarChar(255)
+  code             String           @unique @db.VarChar(50)
+  description      String?          @db.Text
+  headOfDepartment String?          @map("head_of_department") @db.VarChar(255)
+  email            String?          @db.VarChar(255)
+  phone            String?          @db.VarChar(20)
+  address          String?          @db.Text
+  location         String?          @db.VarChar(255)
+  website          String?          @db.VarChar(255)
+  status           DepartmentStatus @default(active)
+  establishedDate  DateTime?        @map("established_date")
+  totalStudents    Int?             @default(0) @map("total_students")
+  totalFaculty     Int?             @default(0) @map("total_faculty")
+  additionalInfo   Json?            @default("{}") @map("additional_info")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  @@index([uniqueId])
+  @@index([code])
+  @@index([status])
+  @@map("departments")
+}
+
+model SubDepartment {
+  id                  String              @id @default(uuid())
+  uniqueId            String              @unique @map("unique_id") @db.VarChar(50)
+  name                String              @db.VarChar(255)
+  code                String              @unique @db.VarChar(50)
+  description         String?             @db.Text
+  headOfSubDepartment String?             @map("head_of_sub_department") @db.VarChar(255)
+  email               String?             @db.VarChar(255)
+  phone               String?             @db.VarChar(20)
+  location            String?             @db.VarChar(255)
+  status              SubDepartmentStatus @default(active)
+  totalMembers        Int?                @default(0) @map("total_members")
+  additionalInfo      Json?               @default("{}") @map("additional_info")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  @@index([uniqueId])
+  @@index([code])
+  @@index([status])
+  @@map("sub_departments")
+}
+
+enum SubDepartmentStatus {
+  active
+  inactive
+  archived
+}
+
+enum DepartmentStatus {
+  active
+  inactive
+  archived
+}
+
+model EntryQR {
+  id        String   @id @default(uuid())
+  userId    Int      @unique @map("user_id")
+  qrPayload String   @map("qr_payload") @db.Text
+  qrImage   String   @map("qr_image") @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("entry_qrs")
+}
+
+model BandTemplate {
+  id        String   @id @default(uuid())
+  count     Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  bands BandQR[]
+
+  @@map("band_templates")
+}
+
+model BandQR {
+  id         String     @id @default(uuid())
+  qrId       String     @unique @map("qr_id") @db.VarChar(50)
+  qrCode     String     @map("qr_code") @db.Text
+  qrImage    String     @map("qr_image") @db.Text
+  userId     Int?       @map("user_id")
+  extra      Json?
+  templateId String     @map("template_id")
+  status     BandStatus @default(unassigned)
+  createdAt  DateTime   @default(now()) @map("created_at")
+
+  template   BandTemplate @relation(fields: [templateId], references: [id])
+  attendance Attendance[]
+
+  @@index([qrId])
+  @@index([userId])
+  @@index([status])
+  @@index([templateId])
+  @@map("band_qrs")
+}
+
+enum BandStatus {
+  unassigned
+  assigned
+  lost
+  damaged
+}
+
+model Registration {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  eventId   Int
+  status    RegistrationStatus @default(active)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user              User         @relation(fields: [userId], references: [id])
+  event             Event        @relation(fields: [eventId], references: [id])
+  attendanceRecords Attendance[]
+
+  @@unique([userId, eventId])
+  @@index([eventId])
+  @@index([userId])
+  @@map("registrations")
+}
+
+enum RegistrationStatus {
+  active
+  cancelled
+  completed
+}
+
+model Attendance {
+  id             Int      @id @default(autoincrement())
+  userId         Int
+  eventId        Int
+  registrationId Int?
+  bandQrId       String?
+  volunteerId    Int?
+  attendedAt     DateTime @default(now())
+
+  user         User          @relation(fields: [userId], references: [id])
+  event        Event         @relation(fields: [eventId], references: [id])
+  registration Registration? @relation(fields: [registrationId], references: [id])
+  band         BandQR?       @relation(fields: [bandQrId], references: [qrId])
+  volunteer    User?         @relation("AttendanceVolunteer", fields: [volunteerId], references: [id])
+
+  @@index([eventId])
+  @@index([userId])
+  @@index([registrationId])
+  @@index([bandQrId])
+  @@index([volunteerId])
+  @@map("attendance")
+}
+
+model VolunteerAssignment {
+  id          Int      @id @default(autoincrement())
+  volunteerId Int
+  eventId     Int
+  createdAt   DateTime @default(now())
+
+  volunteer User  @relation("VolunteerAssignments", fields: [volunteerId], references: [id])
+  event     Event @relation(fields: [eventId], references: [id])
+
+  @@unique([volunteerId, eventId])
+  @@index([volunteerId])
+  @@index([eventId])
+  @@map("volunteer_assignments")
+}
+
+model Pass {
+  id           Int           @id @default(autoincrement())
+  userId       Int
+  passType     PassType
+  category     EventCategory // Technical or Cultural
+  duration     PassDuration // OneDay or TwoDay
+  price        Decimal       @db.Decimal(10, 2)
+  purchaseDate DateTime      @default(now()) @map("purchase_date")
+  validFrom    DateTime      @map("valid_from")
+  validUntil   DateTime      @map("valid_until")
+  isActive     Boolean       @default(true) @map("is_active")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([passType, category, duration])
+  @@index([validFrom, validUntil])
+  @@map("passes")
+}
+
+enum PassType {
+  Silver
+  Gold
+}
+
+enum PassDuration {
+  OneDay
+  TwoDay
+}
+
+enum TeamRoomStatus {
+  pending
+  completed
+  cancelled
+}
+
+model TeamRoom {
+  id        String         @id @default(uuid())
+  roomCode  String         @unique @db.VarChar(20)
+  eventId   Int            @map("event_id")
+  leaderId  Int            @map("leader_id")
+  status    TeamRoomStatus @default(pending)
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+
+  event        Event                 @relation(fields: [eventId], references: [id])
+  leader       User                  @relation("TeamRoomLeader", fields: [leaderId], references: [id])
+  members      TeamRoomMember[]
+  joinRequests TeamRoomJoinRequest[]
+
+  @@index([eventId])
+  @@index([leaderId])
+  @@index([roomCode])
+  @@map("team_rooms")
+}
+
+model TeamRoomMember {
+  id       Int      @id @default(autoincrement())
+  roomId   String   @map("room_id")
+  userId   Int      @map("user_id")
+  joinedAt DateTime @default(now()) @map("joined_at")
+
+  room TeamRoom @relation(fields: [roomId], references: [id])
+  user User     @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+  @@index([roomId])
+  @@index([userId])
+  @@map("team_room_members")
+}
+
+enum JoinRequestStatus {
+  pending
+  accepted
+  rejected
+}
+
+model TeamRoomJoinRequest {
+  id          Int               @id @default(autoincrement())
+  roomId      String            @map("room_id")
+  userId      Int               @map("user_id")
+  status      JoinRequestStatus @default(pending)
+  requestedAt DateTime          @default(now()) @map("requested_at")
+  respondedAt DateTime?         @map("responded_at")
+
+  room TeamRoom @relation(fields: [roomId], references: [id])
+  user User     @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+  @@index([roomId])
+  @@index([userId])
+  @@index([status])
+  @@index([roomId, status])
+  @@map("team_room_join_requests")
+}

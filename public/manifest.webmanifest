@@ -1,0 +1,41 @@
+{
+  "name": "KIT Udhayam 2025 - Intercollege Fest",
+  "short_name": "KIT Udhayam",
+  "description": "The biggest intercollege fest at Kalaignar Karunanidhi Institute of Technology, Coimbatore. Technical events, cultural programs, hackathons & more!",
+  "start_url": "/public?page=home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0f172a",
+  "background_color": "#0b1120",
+  "categories": ["education", "entertainment", "events"],
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "https://res.cloudinary.com/dicccbpll/image/upload/v1765427904/udhayam/images/public/favicon.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://res.cloudinary.com/dicccbpll/image/upload/v1765427904/udhayam/images/public/favicon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://res.cloudinary.com/dicccbpll/image/upload/v1765427904/udhayam/images/public/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://res.cloudinary.com/dicccbpll/image/upload/v1765427904/udhayam/images/public/favicon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
+
+
