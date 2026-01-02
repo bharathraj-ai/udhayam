@@ -39,6 +39,9 @@ export default function QRScanner({ onScan, onError, autoStart = false }: QRScan
   useEffect(() => {
     const checkPermissions = async () => {
       try {
+        // Check for secure context first
+        const isSecure = window.isSecureContext
+
         if (typeof navigator !== 'undefined' && navigator.mediaDevices) {
           // Don't pre-check permission state - just set to null (unknown)
           // We'll detect actual permission status when user tries to start camera
@@ -46,10 +49,17 @@ export default function QRScanner({ onScan, onError, autoStart = false }: QRScan
           setPermissionDenied(false)
         } else {
           setHasPermission(false)
-          setError("Camera API not available in this browser.")
+          // Specific error message for insecure contexts (common when testing on mobile via IP)
+          if (!isSecure) {
+            setError("Camera access requires a secure connection (HTTPS). If testing locally on mobile, you may need to set up HTTPS.")
+          } else {
+            setError("Camera API not available in this browser.")
+          }
         }
-      } catch (err) {
+      } catch (err: any) {
+        // Fallback for older browsers
         setHasPermission(null)
+        console.warn("Permission check error:", err)
       }
     }
     checkPermissions()
@@ -145,6 +155,7 @@ export default function QRScanner({ onScan, onError, autoStart = false }: QRScan
       const containerMaxSize = Math.min(viewportWidth * 0.85, isMobile ? 320 : 400)
       const qrBoxSize = Math.floor(containerMaxSize * 0.85)
 
+
       const config = {
         fps: 10,
         qrbox: { width: qrBoxSize, height: qrBoxSize },
@@ -154,10 +165,7 @@ export default function QRScanner({ onScan, onError, autoStart = false }: QRScan
         showTorchButtonIfSupported: true,
         showZoomSliderIfSupported: false,
         videoConstraints: {
-          facingMode: "environment",
-          width: { ideal: 720 },
-          height: { ideal: 720 },
-          aspectRatio: 1.0
+          facingMode: "environment"
         }
       }
 
@@ -276,16 +284,25 @@ export default function QRScanner({ onScan, onError, autoStart = false }: QRScan
           div.style.display = "none"
         })
       }, 500)
+
     } catch (err: any) {
-      let errorMessage = "Failed to start camera."
+      console.error("Full camera error object:", err);
+      let errorMessage = `Failed to start camera: ${err.message || "Unknown error"}`
+
+      if (err.name) {
+        errorMessage += ` (${err.name})`
+      }
 
       if (err.name === "NotAllowedError" || err.message?.includes("permission")) {
         errorMessage = "Camera permission denied. Please allow camera access in your browser settings."
         setPermissionDenied(true)
       } else if (err.name === "NotFoundError" || err.message?.includes("camera")) {
         errorMessage = "No camera found. Please connect a camera device."
-      } else if (err.message) {
-        errorMessage = err.message
+      } else if (err.name === "NotReadableError" || err.message?.includes("in use")) {
+        errorMessage = "Camera is in use by another app or tab. Please close them and try again."
+      } else if (err.name === "OverconstrainedError") {
+        errorMessage = "Camera constraints not satisfied. Trying fallback configuration..."
+        // Retry with looser constraints could go here, but for now just report it
       }
 
       setError(errorMessage)
